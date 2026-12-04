@@ -33,6 +33,10 @@
           <template v-if="filters.labels.includes(c.label)"><svg class="chip_tick" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg></template>
           {{c.text}}
         </button>
+        <button type="button" class="chip" :class="{ chip_on: filters.favorite }" :aria-pressed="filters.favorite" @click="update({ favorite: !filters.favorite })">
+          <svg class="chip_icon" width="16" height="16" viewBox="0 0 24 24" :fill="filters.favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" /></svg>
+          Favorites
+        </button>
         <button v-for="c in mainWhen" :key="c.value" type="button" class="chip" :class="{ chip_on: filters.when === c.value }"
           :aria-pressed="filters.when === c.value" @click="setWhen(filters.when === c.value ? '' : c.value)">
           <template v-if="filters.when === c.value"><svg class="chip_tick" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg></template>
@@ -199,7 +203,7 @@ function applyDates(): void {
 function clearAll(): void {
   dateFrom.value = '';
   dateTo.value = '';
-  update({ cameras: [], labels: [], match: 'any', without: [], when: '', from: '', to: '' });
+  update({ cameras: [], labels: [], match: 'any', without: [], favorite: false, when: '', from: '', to: '' });
 }
 
 </script>

@@ -4,7 +4,7 @@
     <Transition name="player">
       <div v-if="isDialogActive()" ref="playerEl" class="player" role="dialog" aria-modal="true">
         <MeEventDetail :meEvent="getCurrentMovie()" :ollama="ollamaByName[getCurrentMovie().me_name]"
-          @close="closeDialog()" @deleted="onDeleted" @classified="onClassified" />
+          @close="closeDialog()" @deleted="onDeleted" @classified="onClassified" @favorite="onFavorite" />
       </div>
     </Transition>
 
@@ -21,6 +21,7 @@
           <div class="event_tags" v-if="getTags(meEvent).length">
             <span v-for="tag in getTags(meEvent)" :key="tag" class="event_tag" :class="`tag_${tag}`"><LabelIcon :label="tag" :size="13" />{{tag}}</span>
           </div>
+          <span v-if="meEvent.me_favorite" class="event_star" role="img" aria-label="Favorite"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" /></svg></span>
           <span class="event_duration">{{formatLength(meEvent.me_time)}}</span>
         </div>
         <div class="event_body">
@@ -122,6 +123,13 @@ function onClassified(meEvent:MeEvent, ollama:MeOllama):void {
 }
 
 
+
+// Starred or unstarred in the player
+function onFavorite(meEvent:MeEvent, favorite:boolean):void {
+  currentMeEvent.value.me_favorite = favorite;
+  const listed = fileList.value.find((e) => e.me_name === meEvent.me_name && e.me_group === meEvent.me_group);
+  if(listed) listed.me_favorite = favorite;
+}
 
 function isDialogActive():boolean {
   return(dialogActive.value);
@@ -297,6 +305,18 @@ onBeforeUnmount(() => {
   font-size: 0.78rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.event_star {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #ffc83d;
 }
 
 .event_tags {

@@ -3,7 +3,7 @@
   <Transition name="player">
     <div v-if="link" class="player" role="dialog" aria-modal="true" @pointerup="goFullscreen">
       <MeEventDetail v-if="meEvent" :meEvent="meEvent" :ollama="ollama"
-        @close="close()" @deleted="close()" @classified="onClassified" />
+        @close="close()" @deleted="close()" @classified="onClassified" @favorite="onFavorite" />
       <div v-else class="linked_status">
         <p>{{ error || 'Loading…' }}</p>
         <button v-if="error" class="btn" @click="close()">Show all events</button>
@@ -48,6 +48,7 @@ async function open(l: EventLink | null): Promise<void> {
       me_group: l.meGroup,
       me_event_group: l.meEventGroup,
       me_name: l.meName,
+      me_favorite: event.me_favorite === true,
       // the server sends the frame count instead of every frame's delta
       me_delta_array: [],
       me_frame_count: data.me_frame_count ?? data.me_delta_count ?? 0,
@@ -60,6 +61,10 @@ async function open(l: EventLink | null): Promise<void> {
 
 function onClassified(_e: MeEvent, o: MeOllama): void {
   ollama.value = o;
+}
+
+function onFavorite(_e: MeEvent, favorite: boolean): void {
+  if (meEvent.value) meEvent.value.me_favorite = favorite;
 }
 
 function close(): void {

@@ -26,10 +26,18 @@
           <svg v-if="mayRelabel()" class="detail_tags_edit" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
         </button>
       </div>
-      <button v-if="mayDelete()" class="detail_delete" @click="askDelete()" aria-label="Delete event" title="Delete event">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg>
-      </button>
+      <div class="detail_right">
+        <button v-if="mayRelabel()" class="detail_delete detail_star" :class="{ detail_star_on: meEvent.me_favorite }" :disabled="starring" @click="toggleFavorite()"
+            :aria-pressed="!!meEvent.me_favorite" aria-label="Favorite" :title="meEvent.me_favorite ? 'A favorite: never deleted' : 'Make it a favorite'">
+          <svg width="20" height="20" viewBox="0 0 24 24" :fill="meEvent.me_favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" /></svg>
+        </button>
+        <button v-if="mayDelete()" class="detail_delete" @click="askDelete()" aria-label="Delete event" title="Delete event">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg>
+        </button>
+      </div>
     </div>
+
+    <div v-if="favoriteError" class="favorite_error" role="alert">Couldn't change the favorite: {{favoriteError}}</div>
 
     <!-- In the player, like the delete confirmation, so it shows when the player is fullscreen -->
     <ClassifyDialog v-if="classifying" :meEvent="meEvent" :ollama="ollama ?? null" @close="classifying = false" @saved="onClassified" />
@@ -38,11 +46,12 @@
     <div v-if="confirmingDelete" class="confirm_backdrop" @click.self="cancelDelete()" @keydown.esc.stop="cancelDelete()">
       <div class="confirm_box" role="alertdialog" aria-modal="true" aria-labelledby="confirm_title">
         <div id="confirm_title" class="confirm_title">Delete this event?</div>
-        <div class="confirm_text">{{getDateFromMeEvent(meEvent)}} — the video and all its files will be removed from the server. This can't be undone.</div>
+        <div v-if="meEvent.me_favorite" class="confirm_text">It's a favorite, so it can't be deleted. Take off its star first.</div>
+        <div v-else class="confirm_text">{{getDateFromMeEvent(meEvent)}} — the video and all its files will be removed from the server. This can't be undone.</div>
         <div v-if="deleteError" class="confirm_error">Couldn't delete: {{deleteError}}</div>
         <div class="confirm_buttons">
           <button ref="cancelEl" class="btn" @click="cancelDelete()" :disabled="deleting">Cancel</button>
-          <button class="btn btn_danger" @click="doDelete()" :disabled="deleting">{{deleting ? 'Deleting…' : 'Delete'}}</button>
+          <button v-if="!meEvent.me_favorite" class="btn btn_danger" @click="doDelete()" :disabled="deleting">{{deleting ? 'Deleting…' : 'Delete'}}</button>
         </div>
       </div>
     </div>
@@ -69,6 +78,7 @@ const emit = defineEmits<{
   close: [];
   deleted: [meEvent: MeEvent];
   classified: [meEvent: MeEvent, ollama: MeOllama];
+  favorite: [meEvent: MeEvent, favorite: boolean];
 }>();
 
 const videoEl = ref<HTMLVideoElement | null>(null);
@@ -77,6 +87,9 @@ const confirmingDelete = ref(false);
 const deleting = ref(false);
 const deleteError = ref("");
 const classifying = ref(false);
+
+const starring = ref(false);
+const favoriteError = ref("");
 
 const tags = computed(() => displayLabels(props.ollama));
 
@@ -88,6 +101,20 @@ function askClassify():void {
 function onClassified(ollama:MeOllama):void {
   classifying.value = false;
   emit('classified', props.meEvent, ollama);
+}
+
+function toggleFavorite():void {
+  const favorite = !props.meEvent.me_favorite;
+  starring.value = true;
+  favoriteError.value = "";
+  new CatCamServices(CMO_SERVER).setFavorite(props.meEvent, favorite)
+    .then(() => emit('favorite', props.meEvent, favorite))
+    .catch((e: Error) => {
+      favoriteError.value = e.message;
+    })
+    .finally(() => {
+      starring.value = false;
+    });
 }
 
 function askDelete():void {
@@ -250,6 +277,26 @@ function getMovieSrc():string {
   color: rgba(255, 255, 255, 0.7);
 }
 
+.detail_right {
+  display: flex;
+  gap: 10px;
+  justify-self: end;
+}
+
+.detail_star.detail_star_on {
+  color: #ffc83d;
+}
+
+.favorite_error {
+  position: absolute;
+  top: 80px;
+  right: 16px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.8);
+  color: #ff6b6b;
+}
+
 .detail_delete {
   flex: none;
   display: grid;
@@ -267,7 +314,11 @@ function getMovieSrc():string {
   transition: background 0.15s, color 0.15s;
 }
 
-.detail_delete:hover {
+.detail_delete.detail_star:hover {
+  background: rgba(40, 40, 40, 0.8);
+}
+
+.detail_delete:not(.detail_star):hover {
   background: rgba(220, 53, 69, 0.85);
 }
 

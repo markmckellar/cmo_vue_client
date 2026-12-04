@@ -55,6 +55,7 @@ export class MeEventImp implements MeEvent {
       public me_frame_count?:number;
       public me_first_event_time?:string;
       public me_last_event_time?:string;
+      public me_favorite?:boolean;
   
 
       constructor(meEvent:MeEvent) {
@@ -71,6 +72,7 @@ export class MeEventImp implements MeEvent {
         this.me_frame_count = meEvent.me_frame_count;
         this.me_first_event_time = meEvent.me_first_event_time;
         this.me_last_event_time = meEvent.me_last_event_time;
+        this.me_favorite = meEvent.me_favorite;
     }
 
 

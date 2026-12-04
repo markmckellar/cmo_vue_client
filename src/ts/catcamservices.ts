@@ -146,8 +146,8 @@ export class CatCamServices {
       });
     }
 
-  // Changes the event's classification to labels, e.g. {cat: true, delivery: false}; at least one must
-  // be true. The server keeps the old one. Resolves to the new me_ollama.json; rejects if the server refuses.
+  // Changes the event's classification to labels, e.g. {cat: true, delivery: false}; all false: nothing in it.
+  // The server keeps the old one. Resolves to the new me_ollama.json; rejects if the server refuses.
   public setClassification(meEvent:MeEvent, labels:Record<string, boolean>): Promise<MeOllama> {
     const url = `${this.catCamUrl}catcam/event/${meEvent.me_group}/${meEvent.me_event_group}/${meEvent.me_name}/classification`;
     console.log(`setClassification:url=${url}`);
@@ -156,6 +156,16 @@ export class CatCamServices {
       .then((res) => {
         if(!res.ok) throw new Error(`server said ${res.status}`);
         return res.json();
+      });
+    }
+
+  // Makes the event a favorite (never deleted) or not. Rejects if the server refuses.
+  public setFavorite(meEvent:MeEvent, favorite:boolean): Promise<void> {
+    const url = `${this.catCamUrl}catcam/event/${meEvent.me_group}/${meEvent.me_event_group}/${meEvent.me_name}/favorite`;
+
+    return apiFetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ favorite }) })
+      .then((res) => {
+        if(!res.ok) throw new Error(`server said ${res.status}`);
       });
     }
 

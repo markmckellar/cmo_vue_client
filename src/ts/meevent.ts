@@ -18,4 +18,6 @@ export interface MeEvent {
   // a brief event (search results) has these instead of me_delta_array, which can be hundreds of KB
   me_first_event_time?:string;
   me_last_event_time?:string;
+  // a favorite is never deleted
+  me_favorite?:boolean;
 }
