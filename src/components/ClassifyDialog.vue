@@ -12,22 +12,29 @@
             <span class="classify_description">{{option.description}}</span>
           </span>
         </label>
+        <label class="classify_option" :class="{ classify_checked: nothing }">
+          <input type="checkbox" v-model="nothing" :disabled="saving">
+          <span class="classify_text">
+            <span class="classify_label">nothing</span>
+            <span class="classify_description">None of these: just a car, the wind, a shadow</span>
+          </span>
+        </label>
       </div>
 
       <div v-if="ollamaSaid !== undefined" class="classify_note">Ollama said: {{ollamaSaid.join(', ') || 'nothing'}}</div>
-      <div v-if="selected.length === 0" class="classify_note classify_warn">Pick at least one</div>
+      <div v-if="selected.length === 0 && !nothing" class="classify_note classify_warn">Pick at least one</div>
       <div v-if="saveError" class="classify_error">Couldn't save: {{saveError}}</div>
 
       <div class="classify_buttons">
         <button type="button" class="btn" @click="close()" :disabled="saving">Cancel</button>
-        <button type="submit" class="btn btn_primary" :disabled="saving || selected.length === 0 || !changed">{{saving ? 'Saving…' : 'Save'}}</button>
+        <button type="submit" class="btn btn_primary" :disabled="saving || !picked || !changed">{{saving ? 'Saving…' : 'Save'}}</button>
       </div>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { CatCamServices, CMO_SERVER } from '../ts/catcamservices';
 import type { MeEvent } from '../ts/meevent';
 import { CLASSIFICATIONS, SAME_AS, userLabels, type MeOllama } from '../ts/meollama';
@@ -52,11 +59,17 @@ const options = [
 ];
 const initial = userLabels(props.ollama);
 const selected = ref<string[]>([...initial]);
+// "nothing" is every label false; it unticks the others, and ticking one of them unticks it
+const initialNothing = props.ollama !== null && initial.length === 0;
+const nothing = ref(initialNothing);
+watch(nothing, (on) => { if(on) selected.value = []; });
+watch(selected, (now) => { if(now.length > 0) nothing.value = false; });
+const picked = computed(() => selected.value.length > 0 || nothing.value);
 const saving = ref(false);
 const saveError = ref("");
 const optionsEl = ref<HTMLElement | null>(null);
 
-const changed = computed(() => selected.value.length !== initial.length || selected.value.some((l) => !initial.includes(l)));
+const changed = computed(() => nothing.value !== initialNothing || selected.value.length !== initial.length || selected.value.some((l) => !initial.includes(l)));
 
 // what ollama said, once someone has changed it; undefined when it hasn't been changed
 const ollamaSaid = computed(() => props.ollama && 'me_ollama_original' in props.ollama
@@ -70,7 +83,7 @@ function close():void {
 }
 
 function save():void {
-  if(selected.value.length === 0) return;
+  if(!picked.value) return;
   let labels: Record<string, boolean> = {};
   for (let option of options) labels[option.label] = selected.value.includes(option.label);
   // "person" stands for the AI's "legs" too: unticked clears both, ticked keeps legs as it was
