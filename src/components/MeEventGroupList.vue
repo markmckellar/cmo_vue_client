@@ -122,6 +122,8 @@ const choices = computed(() => {
     { label: 'cat', text: 'Cats', color: 'var(--accent)' },
     { label: 'dog', text: 'Dogs', color: '#4f8df5' },
     { label: 'raccoon', text: 'Raccoons', color: '#a26bf0' },
+    // any other animal: one the AI didn't call a cat, dog or raccoon (the server works "other" out from "animal")
+    { label: 'other', text: 'Other animals', color: '#c9a227' },
     { label: 'person', text: 'People', color: '#2fb47c' },
     { label: 'delivery', text: 'Deliveries', color: '#e0613a' },
   ];

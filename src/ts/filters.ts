@@ -125,7 +125,7 @@ export function dateButtonText(f: Filters): string {
 
 // The plural people read, e.g. "raccoons"
 export const PLURAL: Record<string, string> = {
-  cat: 'cats', dog: 'dogs', raccoon: 'raccoons', person: 'people', delivery: 'deliveries', animal: 'animals',
+  cat: 'cats', dog: 'dogs', raccoon: 'raccoons', person: 'people', delivery: 'deliveries', animal: 'animals', other: 'other animals',
 };
 const plural = (l: string) => PLURAL[l] ?? l;
 
@@ -137,7 +137,7 @@ function joinWords(words: string[], last: string): string {
 export function describe(f: Filters): string {
   // several labels: either one ("Cats or dogs"), or with "all in one clip" on, "Clips with a cat and a dog together"
   let what = f.labels.length === 0 ? (f.favorite ? 'Favorites' : 'All clips')
-    : f.labels.length > 1 && f.match === 'all' ? `Clips with ${joinWords(f.labels.map((l) => 'a ' + (l === 'person' ? 'person' : l)), 'and')} together`
+    : f.labels.length > 1 && f.match === 'all' ? `Clips with ${joinWords(f.labels.map((l) => l === 'other' ? 'another animal' : 'a ' + l), 'and')} together`
     : joinWords(f.labels.map(plural), 'or');
   what = what.charAt(0).toUpperCase() + what.slice(1);
   const quick = WHEN_CHOICES.find((c) => c.value === f.when);

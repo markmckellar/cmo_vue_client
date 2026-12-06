@@ -100,7 +100,7 @@ function getGap(index:number):string {
   if(!next || !cur) return("");
   const ms = Utils.parseEventTime(new MeEventImp(cur).getLastMeEventTime()) - Utils.parseEventTime(new MeEventImp(next).getLastMeEventTime());
   const one = props.filters.labels.length === 1 && props.filters.match === 'any' ? props.filters.labels[0] : '';
-  return(isNaN(ms) ? "" : `${gapText(ms)} since the previous ${one || 'one'}`);
+  return(isNaN(ms) ? "" : `${gapText(ms)} since the previous ${one === 'other' ? 'other animal' : one || 'one'}`);
 }
 
 // "17s", "1:05"
